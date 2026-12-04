@@ -1,0 +1,82 @@
+scope: exchange
+name: node4
+
+restapi:
+  listen: 0.0.0.0:8008
+  connect_address: node4:8008
+
+etcd3:
+  hosts: etcd:2379
+
+bootstrap:
+  dcs:
+    ttl: 30
+    loop_wait: 10
+    retry_timeout: 10
+    maximum_lag_on_failover: 1048576
+    
+    synchronous_mode: on
+    synchronous_mode_strict: true
+
+    postgresql:
+      use_pg_rewind: true
+      use_slots: true
+      parameters:
+        wal_level: replica
+        hot_standby: "on"
+        wal_keep_size: 128MB
+        max_wal_senders: 10
+        max_replication_slots: 10
+        archive_mode: "on"
+        archive_command: "pgbackrest --stanza=pg-lab archive-push %p || test $? -eq 103"
+        restore_command: "pgbackrest --stanza=pg-lab archive-get %f %p"
+  initdb:
+    - encoding: UTF8
+    - data-checksums
+  pg_hba:
+    - local all all scram-sha-256
+    - host all all 0.0.0.0/0 scram-sha-256
+    - host replication replicator 0.0.0.0/0 scram-sha-256
+  users:
+    admin:
+      password: admin
+      options:
+        - createrole
+        - createdb
+    replicator:
+      password: replicator
+      options:
+        - replication
+  post_bootstrap: /etc/patroni/post_bootstrap.sh
+
+postgresql:
+  listen: 0.0.0.0:5432
+  connect_address: node4:5432
+  data_dir: /home/postgres/pgdata/data
+  bin_dir: /usr/lib/postgresql/16/bin
+  authentication:
+    replication:
+      username: replicator
+      password: replicator
+    superuser:
+      username: postgres
+      password: postgres
+    rewind:
+      username: postgres
+      password: postgres
+  parameters:
+    unix_socket_directories: /var/run/postgresql
+    shared_preload_libraries: pg_stat_statements
+    shared_buffers: 128MB
+    work_mem: 4MB
+    effective_cache_size: 384MB
+    random_page_cost: 1.1
+    log_min_duration_statement: 200ms
+    log_lock_waits: on
+    log_temp_files: 0
+
+tags:
+  nofailover: false
+  noloadbalance: false
+  clonefrom: false
+  nosync: false
