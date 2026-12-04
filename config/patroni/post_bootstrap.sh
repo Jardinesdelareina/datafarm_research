@@ -4,7 +4,7 @@ set -euo pipefail
 echo "[post_bootstrap] start"
 
 echo "[post_bootstrap] creating pgBackRest stanza"
-pgbackrest --stanza=pg-lab stanza-create || true
+pgbackrest --stanza=exchange stanza-create || true
 
 until pg_isready -h localhost -p 5432 -U postgres >/dev/null 2>&1; do
   echo "[post_bootstrap] waiting for postgres..."

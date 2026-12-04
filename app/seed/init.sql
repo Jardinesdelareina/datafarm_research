@@ -1,7 +1,7 @@
 select 'create database exchange'
 where not exists (select from pg_database where datname = 'exchange')\gexec
 
-\c shop
+\c exchange
 
 create extension if not exists pg_stat_statements;
 
@@ -98,7 +98,7 @@ create table if not exists extr.orders
 (
     o_id bigint generated always as identity primary key,
     u_id bigint references expr.users(u_id),
-    stock_code varchar(3) references extr.stocks(stock_code),
+    stock_code varchar references extr.stocks(stock_code),
     side varchar check (side in ('BUY', 'SELL')) not null,
     price numeric(10, 2) not null,
     qty int check (qty > 0) not null,
